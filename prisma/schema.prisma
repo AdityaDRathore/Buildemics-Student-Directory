@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  role         String     @default("STUDENT")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  profile      Profile?
+  documents    Document[]
+}
+
+model Profile {
+  id                 String     @id @default(cuid())
+  userId             String     @unique
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String     @default("")
+  slug               String     @unique
+  headline           String     @default("")
+  bio                String     @default("")
+  schoolName         String?
+  grade              String?
+  location           String?
+  skills             String[]   @default([])
+  subjects           String[]   @default([])
+  researchInterests  String[]   @default([])
+  researchExperience Json       @default("[]")
+  publicLinks        Json       @default("{}")
+  consentGiven       Boolean    @default(false)
+  consentAt          DateTime?
+  isPublic           Boolean    @default(false)
+  isResearcher       Boolean    @default(false)
+  isDemo             Boolean    @default(false)
+  showSchool         Boolean    @default(true)
+  showGrade          Boolean    @default(true)
+  showEmail          Boolean    @default(false)
+  showLocation       Boolean    @default(false)
+  projects           Project[]
+  documents          Document[]
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@index([isPublic, consentGiven, isResearcher])
+  @@index([isResearcher])
+  @@index([grade])
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  profileId    String
+  profile      Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title        String
+  description  String
+  projectUrl   String?
+  category     String   @default("Research")
+  technologies String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([profileId])
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileId     String
+  profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  fileName      String
+  storagePath   String
+  mimeType      String
+  sizeBytes     Int
+  documentType  String   @default("RESUME")
+  extractedText String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([profileId])
+}
